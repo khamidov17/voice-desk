@@ -152,9 +152,8 @@ async def run_call(
             await _until(lambda: runner_task.done() or transport.inject_backlog_s == 0, 120)
             # wait for a new reply to start, then for it to finish
             await _until(
-                lambda: runner_task.done()
-                or len(transport.bot_frame_times) > n_frames_before + (0 if turn.barge_in else 0)
-                and transport.bot_frame_times[-1] > speech_end,
+                lambda nb=n_frames_before, se=speech_end: runner_task.done()
+                or (len(transport.bot_frame_times) > nb and transport.bot_frame_times[-1] > se),
                 reply_timeout)
             await _until(lambda: settled(1.0), reply_timeout)
         if not runner_task.done():
