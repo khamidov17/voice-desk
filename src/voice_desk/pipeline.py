@@ -65,7 +65,7 @@ def get_kb(settings: Settings) -> KBIndex:
 
 
 def _turn_strategies(settings: Settings) -> UserTurnStrategies:
-    start = [VADUserTurnStartStrategy(enable_interruptions=settings.allow_interruptions)]
+    start: list[Any] = [VADUserTurnStartStrategy(enable_interruptions=settings.allow_interruptions)]
     if settings.smart_turn:
         from pipecat.audio.turn.smart_turn.local_smart_turn_v3 import LocalSmartTurnAnalyzerV3
 
