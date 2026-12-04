@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      DB_PATH: /data/voice_desk.db
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - app-data:/data
+      - model-cache:/app/models
+    depends_on:
+      ollama:
+        condition: service_started
+        required: false
+  # Optional local LLM: docker compose --profile ollama up
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports: ["11434:11434"]
+    volumes:
+      - ollama:/root/.ollama
+volumes:
+  app-data:
+  model-cache:
+  ollama:

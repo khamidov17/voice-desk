@@ -36,9 +36,9 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     if store is None:
-        settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-        store = Store(settings.db_path)
-        store.seed()
+        from voice_desk.pipeline import get_store
+
+        store = get_store(settings)
     run_call = runner or default_runner
     hub = EventHub()
     tasks: set[asyncio.Task[None]] = set()

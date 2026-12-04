@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -24,11 +23,7 @@ async def default_runner(transport: Any, call_id: str, on_event: EventSink, chan
 
     from voice_desk import pipeline as core
 
-    kwargs: dict[str, Any] = {"call_id": call_id, "on_event": on_event, "channel": channel}
-    params = inspect.signature(core.build_pipeline).parameters
-    accepted = {k: v for k, v in kwargs.items() if k in params}
-    built = core.build_pipeline(transport, **accepted)
-    task = await built if inspect.isawaitable(built) else built
+    task = core.build_pipeline(transport, call_id=call_id, on_event=on_event)
     logger.info(f"call {call_id} started ({channel})")
     await PipelineRunner(handle_sigint=False).run(task)
     logger.info(f"call {call_id} finished")
