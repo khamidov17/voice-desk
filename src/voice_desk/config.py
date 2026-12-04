@@ -1,0 +1,69 @@
+"""Runtime configuration, read from environment variables (and an optional .env file)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+
+    # --- LLM (any OpenAI-compatible endpoint; default: local Ollama) ---
+    llm_provider: str = "openai"  # openai (compatible) | anthropic
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_model: str = "qwen2.5:3b"
+    llm_api_key: str = "ollama"
+    anthropic_api_key: str = ""
+    llm_temperature: float = 0.3
+    llm_max_tokens: int = 220
+
+    # --- STT ---
+    stt_provider: str = "local"  # local (faster-whisper) | deepgram
+    whisper_model: str = "base.en"
+    whisper_compute_type: str = "int8"
+    deepgram_api_key: str = ""
+
+    # --- TTS ---
+    tts_provider: str = "kokoro"  # kokoro | cartesia
+    kokoro_voice: str = "af_heart"
+    kokoro_speed: float = 1.05
+    cartesia_api_key: str = ""
+    cartesia_voice_id: str = ""
+
+    # --- Turn taking ---
+    vad_stop_secs: float = 0.5
+    vad_start_secs: float = 0.2
+    smart_turn: bool = False  # Pipecat smart-turn v3 on top of VAD (adds CPU, fewer cut-ins)
+    allow_interruptions: bool = True
+    tool_filler_after_ms: int = 700
+    idle_timeout_secs: float = 120.0
+    user_speech_timeout: float = 0.05
+    llm_summary: bool = True  # post-call LLM summary (falls back to a heuristic)
+
+    # --- Knowledge base ---
+    kb_dir: Path = ROOT / "data" / "kb"
+    kb_cache_dir: Path = ROOT / ".cache" / "kb"
+    kb_embeddings: bool = True  # False: keyword score only (no model download)
+    kb_embed_model: str = "BAAI/bge-small-en-v1.5"
+    support_rag_url: str = ""  # optional: use the full support-rag service instead
+
+    # --- Storage ---
+    db_path: Path = Field(default=ROOT / "data" / "voice_desk.db")
+    models_dir: Path = ROOT / "models"
+
+    @property
+    def is_cloud(self) -> bool:
+        return self.stt_provider != "local" or self.tts_provider != "kokoro" or (
+            self.llm_provider == "anthropic" or "localhost" not in self.llm_base_url
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
