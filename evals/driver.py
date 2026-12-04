@@ -161,7 +161,10 @@ async def run_call(
         if not runner_task.done():
             await asyncio.sleep(0.5)
             await worker.queue_frame(EndFrame())
-            await asyncio.wait_for(asyncio.shield(runner_task), 15)
+            try:
+                await asyncio.wait_for(asyncio.shield(runner_task), 15)
+            except TimeoutError:
+                pass  # slow shutdown is not a call failure; cancelled below
     except TimeoutError:
         error = "timeout"
     except Exception as e:

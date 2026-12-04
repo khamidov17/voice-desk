@@ -33,3 +33,8 @@ async def test_transfer_creates_ticket_with_transcript(session):
 async def test_search(session):
     r = await DeskTools(session).search_help_center(query="how long is the invite link valid")
     assert r["results"] and "7 days" in str(r["results"])
+
+
+def test_speakable_keeps_table_facts(kb):
+    hits = kb.search("maximum file size Business plan", 3)
+    assert any("2 GB" in h.speakable() for h in hits)

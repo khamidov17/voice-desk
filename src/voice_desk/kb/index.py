@@ -29,8 +29,10 @@ class Passage:
     text: str
     score: float = 0.0
 
-    def speakable(self, max_chars: int = 700) -> str:
-        t = re.sub(r"\|.*\|", " ", self.text)  # drop table rows
+    def speakable(self, max_chars: int = 900) -> str:
+        t = re.sub(r"^\|\s*:?-{2,}.*$", "", self.text, flags=re.M)  # table rule lines
+        t = re.sub(r"^\|(.*)\|\s*$", lambda m: ". " + ", ".join(
+            c.strip() for c in m.group(1).split("|") if c.strip()) + ".", t, flags=re.M)
         t = re.sub(r"[#*`>]", "", t)
         t = re.sub(r"\s+", " ", t).strip()
         return t[:max_chars]
