@@ -79,7 +79,11 @@ class _Out(BaseOutputTransport):
             o.first_audio_at = now
         o.last_audio_at = now
         o.bot_audio_bytes += len(frame.audio)
+        o.bot_audio.extend(frame.audio)
+        o.bot_frame_times.append(now)
         o.bot_sample_rate = frame.sample_rate
+        # play out in real time so barge-in and "bot is speaking" behave as on a live call
+        await asyncio.sleep(len(frame.audio) / 2 / frame.sample_rate)
         return True
 
 
@@ -93,6 +97,8 @@ class HeadlessTransport(BaseTransport):
         self.first_audio_at: float | None = None
         self.last_audio_at: float | None = None
         self.bot_audio_bytes = 0
+        self.bot_audio = bytearray()
+        self.bot_frame_times: list[float] = []
         self.bot_sample_rate = 24000
         self._in = _In(self, params)
         self._out = _Out(self, params)
