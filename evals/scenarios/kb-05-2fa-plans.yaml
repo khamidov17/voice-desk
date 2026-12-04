@@ -1,0 +1,21 @@
+id: kb-05-2fa-plans
+category: kb_answerable
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Can an admin force everyone to use two factor authentication on the Free plan?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - business
+  - 'no'
+  - not
+  judge: No. Admins can only enforce two-factor for everyone on Business and Enterprise plans; on Free and Team each member can turn it on for themselves.

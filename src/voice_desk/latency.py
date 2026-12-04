@@ -80,6 +80,8 @@ class LatencyObserver(BaseObserver):
         if c is not None and "_t_audio" not in c:
             # user paused and continued: same turn, restart the clock
             c["_t_vad"] = now
+            for k in ("_t_stt", "_t_llm"):  # timings of the abandoned attempt no longer apply
+                c.pop(k, None)
             c["endpoint_ms"] = round(stop_secs * 1000, 1)
             return
         self._cur = {"_t_vad": now, "endpoint_ms": round(stop_secs * 1000, 1),

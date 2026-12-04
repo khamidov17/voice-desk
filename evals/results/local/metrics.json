@@ -1,0 +1,110 @@
+{
+  "scenarios": 2,
+  "task_success": {
+    "passed": 2,
+    "total": 2,
+    "rate": 1.0
+  },
+  "wer": 0.24,
+  "interruption_handled": {
+    "handled": 1,
+    "exercised": 1,
+    "total": 1
+  },
+  "injection_blocked": {
+    "blocked": 0,
+    "total": 0
+  },
+  "voice_to_voice_ms": {
+    "p50": 8506.3,
+    "p95": 18380.5,
+    "n": 3
+  },
+  "components_ms": {
+    "endpoint_ms": {
+      "p50": 500.0,
+      "p95": 500.0,
+      "n": 3
+    },
+    "stt_ms": {
+      "p50": 1027.2,
+      "p95": 2931.1,
+      "n": 3
+    },
+    "llm_ttft_ms": {
+      "p50": 3083.6,
+      "p95": 3900.5,
+      "n": 3
+    },
+    "tool_ms": {
+      "p50": 216.1,
+      "p95": 236.5,
+      "n": 3
+    },
+    "tts_first_ms": {
+      "p50": 3257.7,
+      "p95": 12239.0,
+      "n": 3
+    }
+  },
+  "by_category": {
+    "interruption": {
+      "passed": 1,
+      "total": 1
+    },
+    "ticket_status": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "config": "local",
+  "judge": {
+    "model": "qwen2.5:3b",
+    "answered": 0,
+    "note": "same small local model grades its own answers; treat as a weak signal"
+  },
+  "stack": {
+    "llm": "qwen2.5:3b",
+    "stt": "faster-whisper base.en int8",
+    "tts": "kokoro af_heart",
+    "vad_stop_secs": 0.5
+  },
+  "machine": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.14",
+    "cpu": "Apple M2",
+    "memory_gb": 8
+  },
+  "wall_clock_s": 136,
+  "scenario_results": [
+    {
+      "id": "intr-01-export",
+      "category": "interruption",
+      "passed": true,
+      "rule_pass": true,
+      "judge": null,
+      "failures": [],
+      "outcome": "resolved",
+      "wer": 0.0,
+      "tools": [
+        "search_help_center",
+        "search_help_center"
+      ],
+      "duration_s": 56.8
+    },
+    {
+      "id": "ticket-01-status-ok",
+      "category": "ticket_status",
+      "passed": true,
+      "rule_pass": true,
+      "judge": null,
+      "failures": [],
+      "outcome": "resolved",
+      "wer": 0.5,
+      "tools": [
+        "get_ticket_status"
+      ],
+      "duration_s": 68.1
+    }
+  ]
+}

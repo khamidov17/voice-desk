@@ -1,0 +1,29 @@
+id: ticket-01-status-ok
+category: ticket_status
+voice: us_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: Hi, can you check the status of ticket R L Y four oh nine, my email is maria dot lopez at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  tool_args:
+    get_ticket_status:
+      ticket_id: RLY-409
+      email: maria.lopez@example.com
+  outcome:
+  - resolved
+  say_any:
+  - in progress
+  - progress
+fake:
+- - tool: get_ticket_status
+    args:
+      ticket_id: RLY-409
+      email: maria.lopez@example.com
+  - say: Ticket R L Y four oh nine is in progress. It is about an S S O login loop.

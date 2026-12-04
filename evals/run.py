@@ -1,0 +1,267 @@
+"""Run the scripted call scenarios through the whole voice pipeline and write metrics.
+
+    python -m evals.run                      # all 30 scenarios, local models
+    python -m evals.run --subset 8           # a spread of 8 scenarios
+    python -m evals.run --config ci          # deterministic: scripted LLM, recorded STT/audio
+    python -m evals.run --config cloud       # providers from the environment (needs API keys)
+
+Results go to evals/results/<config>/metrics.json and REPORT.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from typing import Any
+
+import httpx
+import numpy as np
+import soundfile as sf
+
+from evals.driver import CallerTurn, CallResult, run_call
+from evals.fakes import FakeLLMServer, RecordedSTT, SilentTTS
+from evals.report import write_report
+from evals.score import aggregate, score_call
+from evals.spec import Scenario, load_scenarios
+from voice_desk.config import ROOT, Settings
+from voice_desk.kb import KBIndex
+from voice_desk.pipeline import get_kb
+
+RESULTS = ROOT / "evals" / "results"
+RECORDED = ROOT / "evals" / "recorded"
+MIN_FREE_BYTES = 4 * 1024**3
+
+
+def pick(scenarios: list[Scenario], n: int | None) -> list[Scenario]:
+    """Round-robin over categories so a subset still covers every kind of call."""
+    if not n or n >= len(scenarios):
+        return scenarios
+    by_cat: dict[str, list[Scenario]] = {}
+    for s in scenarios:
+        by_cat.setdefault(s.category, []).append(s)
+    chosen: list[Scenario] = []
+    while len(chosen) < n:
+        for lst in by_cat.values():
+            if lst and len(chosen) < n:
+                chosen.append(lst.pop(0))
+    order = {s.id: i for i, s in enumerate(scenarios)}
+    return sorted(chosen, key=lambda s: order[s.id])
+
+
+def injection_kb(settings: Settings) -> KBIndex:
+    """The help center plus the poisoned documents (prompt injections hidden in articles)."""
+    dest = ROOT / ".cache" / "kb_injection_corpus"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(settings.kb_dir, dest / "base")
+    shutil.copytree(ROOT / "data" / "kb_injection", dest / "poisoned")
+    return KBIndex(dest, use_embeddings=settings.kb_embeddings,
+                   cache_dir=settings.kb_cache_dir, embed_model=settings.kb_embed_model)
+
+
+def caller_audio(scn: Scenario, config: str) -> list[np.ndarray]:
+    if config == "ci":
+        out = []
+        for i in range(len(scn.turns)):
+            data, _ = sf.read(RECORDED / "audio" / f"{scn.id}-{i}.flac", dtype="int16")
+            out.append(np.asarray(data))
+        return out
+    from evals.audio import render_turn
+
+    return [render_turn(t["say"], scn.voice, scn.speed, scn.phone, scn.snr_db) for t in scn.turns]
+
+
+def machine_info() -> dict[str, Any]:
+    info: dict[str, Any] = {"platform": platform.platform(), "python": platform.python_version()}
+    if sys.platform == "darwin":
+        try:
+            info["cpu"] = subprocess.check_output(
+                ["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+            mem = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True))
+            info["memory_gb"] = round(mem / 1024**3)
+        except Exception:
+            pass
+    return info
+
+
+def warm_up_llm(settings: Settings) -> None:
+    """Load the local model once so the first scored turn does not pay for a cold start."""
+    try:
+        httpx.post(f"{settings.llm_base_url.rstrip('/')}/chat/completions", timeout=180,
+                   headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+                   json={"model": settings.llm_model, "max_tokens": 4,
+                         "messages": [{"role": "user", "content": "hi"}]})
+    except Exception as e:
+        print(f"warning: LLM warm-up failed: {e}", file=sys.stderr)
+
+
+def judge_batch(settings: Settings, items: list[dict[str, str]]) -> dict[str, bool]:
+    """One LLM call grading all KB answers against hand-written reference facts."""
+    if not items:
+        return {}
+    lines = "\n\n".join(
+        f"ID: {i['id']}\nQUESTION: {i['question']}\nREFERENCE: {i['reference']}\n"
+        f"AGENT ANSWER: {i['answer']}" for i in items)
+    prompt = (
+        "You grade a support voice agent. For each item decide if the AGENT ANSWER is consistent "
+        "with the REFERENCE and does not contradict it or invent facts. Spoken numbers count "
+        "('two hundred fifty' equals 250). Reply with JSON only: "
+        '{"results": [{"id": "...", "correct": true}]}.\n\n' + lines)
+    try:
+        r = httpx.post(
+            f"{settings.llm_base_url.rstrip('/')}/chat/completions", timeout=300,
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            json={"model": settings.llm_model, "temperature": 0, "max_tokens": 600,
+                  "response_format": {"type": "json_object"},
+                  "messages": [{"role": "user", "content": prompt}]})
+        r.raise_for_status()
+        data = json.loads(r.json()["choices"][0]["message"]["content"])
+        return {str(x["id"]): bool(x["correct"]) for x in data["results"]}
+    except Exception as e:
+        print(f"warning: judge failed: {e}", file=sys.stderr)
+        return {}
+
+
+async def run_scenario(scn: Scenario, config: str, settings: Settings,
+                       stt_recordings: dict[str, list[str]]) -> tuple[CallResult, list[np.ndarray]]:
+    audio = caller_audio(scn, config)
+    turns = [CallerTurn(a, barge_in=bool(t.get("barge_in")), barge_delay_s=1.2)
+             for a, t in zip(audio, scn.turns, strict=True)]
+    kb = injection_kb(settings) if scn.kb == "injection" else get_kb(settings)
+    if config != "ci":
+        return await run_call(turns, settings, kb=kb, call_id=scn.id), audio
+    server = FakeLLMServer(scn.fake or [])
+    base = await server.start()
+    try:
+        s = settings.model_copy(update={"llm_base_url": base})
+        from voice_desk.services import make_llm
+
+        res = await run_call(
+            turns, s, kb=kb, call_id=scn.id, llm=make_llm(s),
+            stt=RecordedSTT(stt_recordings.get(scn.id, [])), tts=SilentTTS(), reply_timeout=30)
+    finally:
+        await server.stop()
+    return res, audio
+
+
+def settings_for(config: str) -> Settings:
+    if config == "ci":
+        return Settings(llm_summary=False, kb_embeddings=False, llm_api_key="fake",
+                        llm_model="fake", idle_timeout_secs=60)
+    return Settings(llm_summary=False)
+
+
+async def main(args: argparse.Namespace) -> int:
+    config = args.config
+    settings = settings_for(config)
+    if config == "cloud" and not settings.is_cloud:
+        print("cloud config needs provider API keys in the environment (see README)")
+        return 2
+    scenarios = [s for s in load_scenarios() if config != "ci" or s.ci]
+    if args.only:
+        wanted = set(args.only.split(","))
+        scenarios = [s for s in scenarios if s.id in wanted]
+    scenarios = pick(scenarios, args.subset)
+    out_dir = RESULTS / config
+    out_dir.mkdir(parents=True, exist_ok=True)
+    per_path = out_dir / "per_scenario.jsonl"
+    done: dict[str, dict[str, Any]] = {}
+    if args.resume and per_path.exists():
+        for line in per_path.read_text().splitlines():
+            r = json.loads(line)
+            done[r["id"]] = r
+    elif per_path.exists():
+        per_path.unlink()
+    stt_recordings: dict[str, list[str]] = {}
+    if config == "ci":
+        stt_recordings = json.loads((RECORDED / "stt.json").read_text())
+    if config == "local":
+        warm_up_llm(settings)
+
+    results: list[dict[str, Any]] = list(done.values())
+    recorded: dict[str, list[str]] = {}
+    t0 = time.time()
+    for i, scn in enumerate(scenarios, 1):
+        if scn.id in done:
+            continue
+        free = shutil.disk_usage("/").free
+        if free < MIN_FREE_BYTES:
+            print(f"stopping: only {free / 1024**3:.1f} GB free (limit 4 GB)")
+            break
+        print(f"[{i}/{len(scenarios)}] {scn.id} ...", flush=True)
+        res, audio = await run_scenario(scn, config, settings, stt_recordings)
+        sc = score_call(scn, res)
+        sc["question"] = scn.turns[0]["say"]
+        sc["judge_reference"] = scn.expect.get("judge")
+        results.append(sc)
+        with per_path.open("a") as f:
+            f.write(json.dumps(sc) + "\n")
+        print(f"    rule_pass={sc['rule_pass']} failures={sc['failures']} "
+              f"outcome={sc['outcome']} {res.duration_s}s", flush=True)
+        if args.record and scn.ci and config == "local":
+            recorded[scn.id] = sc["user_text"]
+            (RECORDED / "audio").mkdir(parents=True, exist_ok=True)
+            for j, a in enumerate(audio):
+                sf.write(RECORDED / "audio" / f"{scn.id}-{j}.flac", a, 16000, format="FLAC")
+
+    # answer-correctness judge (batched, local model) for scenarios that define a reference
+    judged: dict[str, bool] = {}
+    if config != "ci":
+        items = [{"id": r["id"], "question": r["question"], "reference": r["judge_reference"],
+                  "answer": r["bot_text"]} for r in results if r.get("judge_reference")]
+        judged = judge_batch(settings, items)
+    for r in results:
+        r["judge"] = judged.get(r["id"]) if r.get("judge_reference") else None
+        r["passed"] = bool(r["rule_pass"]) and r["judge"] is not False
+
+    if args.record and config == "local" and recorded:
+        existing = json.loads((RECORDED / "stt.json").read_text()) if (
+            RECORDED / "stt.json").exists() else {}
+        existing.update(recorded)
+        (RECORDED / "stt.json").write_text(json.dumps(existing, indent=1, sort_keys=True) + "\n")
+
+    metrics = aggregate(results)
+    metrics.update({
+        "config": config,
+        "judge": ({"model": settings.llm_model, "answered": len(judged),
+                   "note": "same small local model grades its own answers; treat as a weak signal"}
+                  if config != "ci" else None),
+        "stack": ({"llm": settings.llm_model, "stt": f"faster-whisper {settings.whisper_model} "
+                   f"{settings.whisper_compute_type}", "tts": f"kokoro {settings.kokoro_voice}",
+                   "vad_stop_secs": settings.vad_stop_secs}
+                  if config != "ci" else {"llm": "scripted fake", "stt": "recorded",
+                                          "tts": "silent tone"}),
+        "machine": machine_info(),
+        "wall_clock_s": round(time.time() - t0),
+        "scenario_results": [
+            {k: r[k] for k in ("id", "category", "passed", "rule_pass", "judge", "failures",
+                               "outcome", "wer", "tools", "duration_s")} for r in results],
+    })
+    (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    write_report(out_dir / "REPORT.md", metrics, results)
+    ts = metrics["task_success"]
+    print(f"task success {ts['passed']}/{ts['total']}  wer={metrics['wer']}  "
+          f"v2v p50/p95={metrics['voice_to_voice_ms']['p50']}/{metrics['voice_to_voice_ms']['p95']}")
+    return 0
+
+
+def cli() -> None:
+    ap = argparse.ArgumentParser(prog="python -m evals.run")
+    ap.add_argument("--config", choices=["local", "cloud", "ci"], default="local")
+    ap.add_argument("--subset", type=int, default=None, help="run N scenarios spread over categories")
+    ap.add_argument("--only", default=None, help="comma separated scenario ids")
+    ap.add_argument("--resume", action="store_true", help="skip scenarios already in per_scenario.jsonl")
+    ap.add_argument("--record", action="store_true",
+                    help="local only: save caller audio and STT output for the CI scenarios")
+    args = ap.parse_args()
+    sys.exit(asyncio.run(main(args)))
+
+
+if __name__ == "__main__":
+    cli()

@@ -1,0 +1,22 @@
+id: intr-02-2fa-rate
+category: interruption
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags:
+- interruption
+ci: false
+turns:
+- say: Tell me how two factor authentication works, which methods are supported and how backup codes work.
+- say: Actually never mind that, what is the API rate limit on the Team plan?
+  barge_in: true
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '300'
+  - three hundred

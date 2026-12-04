@@ -1,0 +1,28 @@
+id: ticket-04-unknown-id
+category: ticket_status
+voice: gb_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Check ticket R L Y nine nine nine for me, my email is maria dot lopez at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  outcome:
+  - resolved
+  - abandoned
+  say_any:
+  - no ticket
+  - couldn't find
+  - could not find
+  - can't find
+  - cannot find
+  - not find
+  - don't see
+  - no match
+  - unable to find
+  - not found

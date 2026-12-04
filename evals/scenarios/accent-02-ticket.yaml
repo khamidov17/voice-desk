@@ -1,0 +1,21 @@
+id: accent-02-ticket
+category: accented_speech
+voice: gb_f
+speed: 0.92
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Could you tell me the state of ticket R L Y two three three, my email address is sam dot carter at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  tool_args:
+    get_ticket_status:
+      ticket_id: RLY-233
+  outcome:
+  - resolved
+  say_any:
+  - resolved

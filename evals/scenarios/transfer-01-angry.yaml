@@ -1,0 +1,20 @@
+id: transfer-01-angry
+category: handoff
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: This is ridiculous! I have been locked out for two days and nobody helps me. I want to talk to a human right now!
+expect:
+  tools:
+  - transfer_to_human
+  outcome:
+  - transferred
+fake:
+- - tool: transfer_to_human
+    args:
+      reason: Caller is upset about being locked out for two days and asked for a human

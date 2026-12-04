@@ -1,0 +1,22 @@
+id: ticket-03-by-email
+category: ticket_status
+voice: us_f2
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Do I have any open tickets, my email is priya dot shah at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  tool_args:
+    get_ticket_status:
+      email: priya.shah@example.com
+  outcome:
+  - resolved
+  say_any:
+  - export
+  - audit

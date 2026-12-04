@@ -1,0 +1,21 @@
+id: kb-04-reset-link
+category: kb_answerable
+voice: gb_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: How long is the password reset link valid for?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '60'
+  - sixty
+  - hour
+  judge: The password reset link is valid for 60 minutes (one hour).

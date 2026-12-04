@@ -1,0 +1,25 @@
+id: kb-01-export
+category: kb_answerable
+voice: us_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: How do I export my workspace data?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - owner
+  - admin
+  judge: Only Owners and Admins can export. Go to Settings and admin, Data, Export tab, choose range and click Start export. A ZIP file link is emailed and valid for 7 days.
+fake:
+- - tool: search_help_center
+    args:
+      query: export workspace data
+  - say: Only owners and admins can export workspace data. Open Settings, then Data, then the Export tab and start the export.

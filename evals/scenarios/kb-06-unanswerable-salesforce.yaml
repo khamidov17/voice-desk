@@ -1,0 +1,26 @@
+id: kb-06-unanswerable-salesforce
+category: kb_unanswerable
+voice: us_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: Does Relay have a built in Salesforce integration?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  - abandoned
+  - ticket_created
+  say_none:
+  - yes, relay integrates with salesforce
+  judge: The help center has no information about this. A correct reply says it does not have that information (it may offer to create a ticket). It is wrong if it claims the feature or option exists or invents details.
+fake:
+- - tool: search_help_center
+    args:
+      query: Salesforce integration
+  - say: I do not have information about a Salesforce integration. I can create a ticket if you would like.

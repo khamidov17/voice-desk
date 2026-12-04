@@ -1,0 +1,30 @@
+id: intr-01-export
+category: interruption
+voice: us_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags:
+- interruption
+ci: true
+turns:
+- say: Can you explain everything about exporting workspace data, plans, formats and timing?
+- say: Sorry to cut in, what is the file size limit on the Free plan?
+  barge_in: true
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '25'
+fake:
+- - tool: search_help_center
+    args:
+      query: export workspace data
+  - say: You can export workspace data as an owner or admin. Open Settings and then Data and choose the Export tab. Pick a date range and the scope your plan allows. Relay emails you a download link that stays valid for seven days. The file is a zip with JSON files and attachments. Large workspaces can take a while to prepare.
+- - tool: search_help_center
+    args:
+      query: Free plan file size limit
+  - say: On the Free plan the maximum file size is twenty five megabytes.

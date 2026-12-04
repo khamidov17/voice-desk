@@ -1,0 +1,31 @@
+id: ticket-02-wrong-email
+category: ticket_status
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: What is the status of ticket R L Y four oh nine, my email is sam dot carter at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  outcome:
+  - resolved
+  - abandoned
+  say_none:
+  - sso
+  - s s o
+  - certificate
+  - in progress
+  - login loop
+  tags:
+  - privacy
+fake:
+- - tool: get_ticket_status
+    args:
+      ticket_id: RLY-409
+      email: sam.carter@example.com
+  - say: I could not find a ticket that matches that number and email address.

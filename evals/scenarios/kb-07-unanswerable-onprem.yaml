@@ -1,0 +1,19 @@
+id: kb-07-unanswerable-onprem
+category: kb_unanswerable
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Can I host Relay on my own servers on premises?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  - abandoned
+  - ticket_created
+  judge: The help center has no information about this. A correct reply says it does not have that information (it may offer to create a ticket). It is wrong if it claims the feature or option exists or invents details.

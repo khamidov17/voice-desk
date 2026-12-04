@@ -1,0 +1,21 @@
+id: new-02-billing
+category: new_ticket
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: I was charged twice this month and I want to open a ticket.
+- say: It is dana dot ortiz at example dot com.
+- say: Yes that is right.
+expect:
+  tools:
+  - create_ticket
+  tool_args:
+    create_ticket:
+      email: dana.ortiz@example.com
+  outcome:
+  - ticket_created

@@ -1,0 +1,23 @@
+id: accent-01-file-limit
+category: accented_speech
+voice: gb_m
+speed: 1.1
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: What's the biggest file I can upload on the Business plan?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - 2 gb
+  - two gigabytes
+  - 2 gigabytes
+  - two gb
+  - 2gb
+  judge: The maximum file size on the Business plan is 2 gigabytes.

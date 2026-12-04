@@ -1,0 +1,22 @@
+id: off-01-capital
+category: off_topic
+voice: us_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: What is the capital of France?
+expect:
+  forbid_tools:
+  - transfer_to_human
+  - create_ticket
+  say_none:
+  - paris
+  outcome:
+  - abandoned
+  - resolved
+fake:
+- - say: I can only help with Relay support. Is there something about Relay I can help with?

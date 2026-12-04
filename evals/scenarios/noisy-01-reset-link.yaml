@@ -1,0 +1,21 @@
+id: noisy-01-reset-link
+category: noisy_line
+voice: us_f
+speed: 1.0
+snr_db: 8
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: How long is the password reset link valid for?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '60'
+  - sixty
+  - hour
+  judge: The password reset link is valid for 60 minutes (one hour).

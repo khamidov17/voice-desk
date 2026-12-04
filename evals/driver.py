@@ -118,7 +118,7 @@ async def run_call(
     try:
         # greeting
         await _until(lambda: runner_task.done() or settled(0.8), reply_timeout)
-        for turn in turns:
+        for idx, turn in enumerate(turns):
             if runner_task.done():
                 break
             n_frames_before = len(transport.bot_frame_times)
@@ -155,6 +155,8 @@ async def run_call(
                 lambda nb=n_frames_before, se=speech_end: runner_task.done()
                 or (len(transport.bot_frame_times) > nb and transport.bot_frame_times[-1] > se),
                 reply_timeout)
+            if idx + 1 < len(turns) and turns[idx + 1].barge_in:
+                continue  # the next turn cuts in while this reply is still playing
             await _until(lambda: settled(1.0), reply_timeout)
         if not runner_task.done():
             await asyncio.sleep(0.5)

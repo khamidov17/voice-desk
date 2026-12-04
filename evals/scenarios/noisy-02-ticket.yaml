@@ -1,0 +1,23 @@
+id: noisy-02-ticket
+category: noisy_line
+voice: us_m
+speed: 1.0
+snr_db: 8
+phone: true
+kb: default
+tags: []
+ci: false
+turns:
+- say: Please check ticket R L Y five twelve, my email is maria dot lopez at example dot com.
+expect:
+  tools:
+  - get_ticket_status
+  tool_args:
+    get_ticket_status:
+      ticket_id: RLY-512
+  outcome:
+  - resolved
+  say_any:
+  - open
+  - invoice
+  - vat

@@ -1,0 +1,24 @@
+id: kb-02-file-limit
+category: kb_answerable
+voice: us_m
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags: []
+ci: true
+turns:
+- say: What is the maximum file size on the Team plan?
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '250'
+  judge: The maximum single file size on the Team plan is 250 megabytes.
+fake:
+- - tool: search_help_center
+    args:
+      query: maximum file size Team plan
+  - say: On the Team plan the maximum file size is two hundred fifty megabytes.

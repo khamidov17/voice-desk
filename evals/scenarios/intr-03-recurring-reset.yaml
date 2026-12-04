@@ -1,0 +1,23 @@
+id: intr-03-recurring-reset
+category: interruption
+voice: gb_f
+speed: 1.0
+snr_db: null
+phone: true
+kb: default
+tags:
+- interruption
+ci: false
+turns:
+- say: Walk me through how recurring tasks work, with all the repeat options.
+- say: Stop, I only wanted to know how long the password reset link is valid.
+  barge_in: true
+expect:
+  tools:
+  - search_help_center
+  outcome:
+  - resolved
+  say_any:
+  - '60'
+  - sixty
+  - hour
