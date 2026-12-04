@@ -54,7 +54,9 @@ async def test_event_hub_backlog_and_close():
     hub = EventHub()
     hub.publish("s", {"type": "state", "state": "listening"})
     q = hub.subscribe("s")
-    assert (await q.get())["state"] == "listening"
+    first = await q.get()
+    assert first is not None
+    assert first["state"] == "listening"
     hub.close("s")
     assert await q.get() is None
 
