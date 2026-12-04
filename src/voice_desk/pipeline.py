@@ -103,7 +103,7 @@ async def finalize_call(session: CallSession) -> dict[str, Any]:
     outcome = session.final_outcome()
     intent = session.detect_intent()
     summary = None
-    if session.settings.llm_summary and session.transcript:
+    if session.settings.llm_summary and any(t["role"] == "user" for t in session.transcript):
         summary = await _llm_summary(session.settings, session.transcript_text())
     summary = summary or session.heuristic_summary()
     turns = clean_turns(session.turns)

@@ -150,7 +150,7 @@ export function useCall() {
       const ans = (await r.json()) as { sdp: string; type: RTCSdpType; pc_id: string }
       await conn.setRemoteDescription({ sdp: ans.sdp, type: ans.type })
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-      const sock = new WebSocket(`${proto}://${location.host}/ws/events/${ans.pc_id}`)
+      const sock = new WebSocket(`${proto}://${location.host}/ws/events/${encodeURIComponent(ans.pc_id)}`)
       ws.current = sock
       sock.onmessage = (m) => apply(JSON.parse(m.data as string) as CallEvent)
     } catch (err) {

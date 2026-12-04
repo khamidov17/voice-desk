@@ -9,7 +9,7 @@ export function CallPage() {
   const { view, start, stop, startMock, audioEl } = useCall()
   const live = view.conn === 'connected' || view.conn === 'connecting'
   const endRef = useRef<HTMLDivElement>(null)
-  useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [view.lines])
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [view.lines])
   const last = view.latencies[view.latencies.length - 1]
   return (
     <>
