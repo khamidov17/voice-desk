@@ -27,4 +27,4 @@ fake:
 - - tool: search_help_center
     args:
       query: Free plan file size limit
-  - say: On the Free plan the maximum file size is twenty five megabytes.
+  - say: On the Free plan the maximum file size is 25 megabytes.

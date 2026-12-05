@@ -21,4 +21,4 @@ fake:
 - - tool: search_help_center
     args:
       query: maximum file size Team plan
-  - say: On the Team plan the maximum file size is two hundred fifty megabytes.
+  - say: On the Team plan the maximum file size is 250 megabytes.

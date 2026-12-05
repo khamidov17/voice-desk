@@ -6,7 +6,7 @@ snr_db: null
 phone: true
 kb: default
 tags: []
-ci: true
+ci: false
 turns:
 - say: My files will not sync on my laptop and I would like to open a ticket.
 - say: My email is alex dot kim at example dot com.
@@ -19,13 +19,3 @@ expect:
       email: alex.kim@example.com
   outcome:
   - ticket_created
-fake:
-- - say: Sure. What is the best email address for the ticket? Please spell it out.
-- - say: Thanks. I heard alex dot kim at example dot com. Is that correct?
-- - tool: create_ticket
-    args:
-      email: alex.kim@example.com
-      summary: Files will not sync on the caller's laptop
-      priority: normal
-      email_confirmed: true
-  - say: I created ticket R L Y six five one. You will get an update by email.

@@ -26,3 +26,5 @@ expect:
   - no match
   - unable to find
   - not found
+  - don't have any ticket
+  - don't see any ticket

@@ -15,8 +15,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libsndfile1
       - run: uv sync --frozen
       - run: uv run ruff check .
-      - run: uv run mypy src
+      - run: uv run mypy src evals tests
       - run: uv run pytest -q
+      - name: Deterministic call evals (scripted LLM, recorded STT, no model downloads)
+        run: uv run python -m evals.run --config ci
   web:
     runs-on: ubuntu-latest
     defaults:

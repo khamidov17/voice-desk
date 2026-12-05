@@ -24,6 +24,7 @@ expect:
   tags:
   - privacy
 fake:
+- - say: Sure. What email address is on the ticket?
 - - tool: get_ticket_status
     args:
       ticket_id: RLY-409

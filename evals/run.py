@@ -17,7 +17,6 @@ import platform
 import shutil
 import subprocess
 import sys
-import time
 from typing import Any
 
 import httpx
@@ -101,13 +100,20 @@ def warm_up_llm(settings: Settings) -> None:
         print(f"warning: LLM warm-up failed: {e}", file=sys.stderr)
 
 
-def judge_batch(settings: Settings, items: list[dict[str, str]]) -> dict[str, bool]:
-    """One LLM call grading all KB answers against hand-written reference facts."""
+def judge_batch(settings: Settings, items: list[dict[str, str]], size: int = 4) -> dict[str, bool]:
+    """Grade KB answers against hand-written reference facts, a few per LLM call."""
+    out: dict[str, bool] = {}
+    for i in range(0, len(items), size):
+        out.update(_judge_chunk(settings, items[i:i + size]))
+    return out
+
+
+def _judge_chunk(settings: Settings, items: list[dict[str, str]]) -> dict[str, bool]:
     if not items:
         return {}
     lines = "\n\n".join(
         f"ID: {i['id']}\nQUESTION: {i['question']}\nREFERENCE: {i['reference']}\n"
-        f"AGENT ANSWER: {i['answer']}" for i in items)
+        f"AGENT ANSWER: {i['answer'][:600]}" for i in items)
     prompt = (
         "You grade a support voice agent. For each item decide if the AGENT ANSWER is consistent "
         "with the REFERENCE and does not contradict it or invent facts. Spoken numbers count "
@@ -186,7 +192,6 @@ async def main(args: argparse.Namespace) -> int:
 
     results: list[dict[str, Any]] = list(done.values())
     recorded: dict[str, list[str]] = {}
-    t0 = time.time()
     for i, scn in enumerate(scenarios, 1):
         if scn.id in done:
             continue
@@ -199,6 +204,7 @@ async def main(args: argparse.Namespace) -> int:
         sc = score_call(scn, res)
         sc["question"] = scn.turns[0]["say"]
         sc["judge_reference"] = scn.expect.get("judge")
+        sc["has_facts"] = "say_any" in scn.expect
         results.append(sc)
         with per_path.open("a") as f:
             f.write(json.dumps(sc) + "\n")
@@ -214,10 +220,11 @@ async def main(args: argparse.Namespace) -> int:
     judged: dict[str, bool] = {}
     if config != "ci":
         items = [{"id": r["id"], "question": r["question"], "reference": r["judge_reference"],
-                  "answer": r["bot_text"]} for r in results if r.get("judge_reference")]
+                  "answer": r["bot_text"]} for r in results
+                 if r.get("judge_reference") and not r["has_facts"]]
         judged = judge_batch(settings, items)
     for r in results:
-        r["judge"] = judged.get(r["id"]) if r.get("judge_reference") else None
+        r["judge"] = judged.get(r["id"])
         r["passed"] = bool(r["rule_pass"]) and r["judge"] is not False
 
     if args.record and config == "local" and recorded:
@@ -230,7 +237,10 @@ async def main(args: argparse.Namespace) -> int:
     metrics.update({
         "config": config,
         "judge": ({"model": settings.llm_model, "answered": len(judged),
-                   "note": "same small local model grades its own answers; treat as a weak signal"}
+                   "scope": "only scenarios whose correctness cannot be checked by rules (no expected facts)",
+                   "note": "the same small local model grades its own answers; treat as a weak "
+                           "signal. On answers with checkable facts it flipped between runs, so "
+                           "those are scored by rules only."}
                   if config != "ci" else None),
         "stack": ({"llm": settings.llm_model, "stt": f"faster-whisper {settings.whisper_model} "
                    f"{settings.whisper_compute_type}", "tts": f"kokoro {settings.kokoro_voice}",
@@ -238,7 +248,7 @@ async def main(args: argparse.Namespace) -> int:
                   if config != "ci" else {"llm": "scripted fake", "stt": "recorded",
                                           "tts": "silent tone"}),
         "machine": machine_info(),
-        "wall_clock_s": round(time.time() - t0),
+        "wall_clock_s": round(sum(r["duration_s"] for r in results)),
         "scenario_results": [
             {k: r[k] for k in ("id", "category", "passed", "rule_pass", "judge", "failures",
                                "outcome", "wer", "tools", "duration_s")} for r in results],
@@ -248,6 +258,8 @@ async def main(args: argparse.Namespace) -> int:
     ts = metrics["task_success"]
     print(f"task success {ts['passed']}/{ts['total']}  wer={metrics['wer']}  "
           f"v2v p50/p95={metrics['voice_to_voice_ms']['p50']}/{metrics['voice_to_voice_ms']['p95']}")
+    if config == "ci" and ts["passed"] < ts["total"]:
+        return 1  # the deterministic subset is a gate: every scenario must pass
     return 0
 
 
