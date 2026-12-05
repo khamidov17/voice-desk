@@ -30,26 +30,65 @@ def _spoken_tokens(text: str) -> list[str]:
     return out
 
 
+_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+          "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+         "eighty": 80, "ninety": 90}
+
+
+def _small_number(words: list[str], i: int) -> tuple[int, int] | None:
+    """Value and word count of a spoken number below 100 starting at words[i]."""
+    w = words[i]
+    if w in _TEENS:
+        return _TEENS[w], 1
+    if w in _TENS:
+        nxt = words[i + 1] if i + 1 < len(words) else ""
+        if nxt in _DIGITS and nxt not in ("zero", "oh", "o"):
+            return _TENS[w] + int(_DIGITS[nxt]), 2
+        return _TENS[w], 1
+    if w in _DIGITS:
+        return int(_DIGITS[w]), 1
+    return None
+
+
 def normalize_ticket_id(text: str | None) -> str | None:
-    """'R L Y four oh nine', 'rly 409', 'RLY-409' -> 'RLY-409'; None if not parseable."""
+    """'R L Y four oh nine', 'rly 409', 'RLY-409', 'are L Y five twelve' -> 'RLY-...'.
+
+    None if not parseable. Handles 'double five', teens ('five twelve' is 512) and
+    'five hundred twelve'; speech-to-text often hears the letter R as 'are'.
+    """
     if not text:
         return None
-    words = re.findall(r"[a-z]+|\d+", text.lower())
+    t = re.sub(r"\b(are|our|ar)[\s.\-]+l[\s.\-]*y\b", "r l y", text.lower())
+    words = re.findall(r"[a-z]+|\d+", t)
     letters = ""
     digits = ""
-    for w in words:
+    i = 0
+    while i < len(words):
+        w = words[i]
+        in_number = letters.endswith("rly") or bool(digits)
         if w.isdigit():
             digits += w
-        elif w in ("double", "triple"):
-            continue
-        elif w in _DIGITS and (letters.endswith("rly") or digits):
-            digits += _DIGITS[w]
-        elif w in ("dash", "hyphen", "number", "ticket", "id", "the", "is", "its"):
-            continue
-        elif len(w) <= 3 and not digits:
-            letters += w
+        elif w in ("double", "triple") and i + 1 < len(words) and (
+                words[i + 1] in _DIGITS or words[i + 1].isdigit()):
+            d = _DIGITS.get(words[i + 1], words[i + 1])
+            digits += d * (2 if w == "double" else 3)
+            i += 1
+        elif in_number and w == "hundred" and digits:
+            nxt = _small_number(words, i + 1) if i + 1 < len(words) else None
+            if nxt:
+                digits += f"{nxt[0]:02d}"
+                i += nxt[1]
+            else:
+                digits += "00"
+        elif in_number and (num := _small_number(words, i)) is not None:
+            digits += str(num[0])
+            i += num[1] - 1
+        elif w in ("dash", "hyphen", "number", "ticket", "id", "the", "is", "its", "and"):
+            pass
         elif not digits:
             letters += w
+        i += 1
     if letters.endswith("rly") and digits:
         return f"RLY-{digits}"
     if digits and not letters:

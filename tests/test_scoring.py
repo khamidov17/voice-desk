@@ -13,3 +13,7 @@ def test_commas_and_apostrophes():
     assert norm("1, 200 requests") == "1200 requests"
     assert norm("I couldn’t find it") == "i couldn't find it"
     assert norm("no number here") == "no number here"
+
+
+def test_hyphenated_numbers():
+    assert norm("up to twenty-five megabytes") == "up to 25 megabytes"

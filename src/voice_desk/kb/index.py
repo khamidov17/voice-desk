@@ -166,12 +166,12 @@ class KBIndex:
             score = 0.6 * cos_n + 0.4 * kw_n
         order = np.argsort(-score)[: k * 3]
         out: list[Passage] = []
-        seen: set[str] = set()
+        seen: Counter[str] = Counter()
         for i in order:
             p = self.passages[int(i)]
-            if score[i] <= 0.05 or p.doc_id in seen:
+            if score[i] <= 0.05 or seen[p.doc_id] >= 2:  # at most two sections per article
                 continue
-            seen.add(p.doc_id)
+            seen[p.doc_id] += 1
             out.append(Passage(p.doc_id, p.title, p.section, p.text, float(score[i])))
             if len(out) == k:
                 break

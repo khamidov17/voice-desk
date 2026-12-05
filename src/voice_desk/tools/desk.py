@@ -99,9 +99,25 @@ class DeskTools:
                         for h in hits],
         }
 
+    def _heard_addresses(self) -> list[str]:
+        out = []
+        for m in self.s.transcript:
+            if m["role"] == "user" and (e := extract_email(m["text"])):
+                out.append(e)
+        return out
+
+    def _lookup_email(self, arg: str) -> str | None:
+        """The address to look up: what the caller said beats the model's rewrite of it
+        ("Maria Lopez@example.com"). With nothing heard yet, fall back to the argument."""
+        cand = extract_email(arg) or normalize_email(arg)
+        heard = self._heard_addresses()
+        if cand and cand in heard:
+            return cand
+        return heard[-1] if heard else cand
+
     async def get_ticket_status(self, ticket_id: str = "", email: str = "",
                                 **_: Any) -> dict[str, Any]:
-        mail = extract_email(email) or normalize_email(email)
+        mail = self._lookup_email(email)
         if not mail:
             return {"error": "email_required",
                     "message": "Ask the caller for the email address on the ticket."}

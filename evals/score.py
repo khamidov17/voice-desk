@@ -26,6 +26,8 @@ _TENS = {w: 10 * (i + 2) for i, w in enumerate(
 
 def _words_to_digits(text: str) -> str:
     """'two hundred fifty' -> '250', 'twelve hundred' -> '1200' (the agent speaks numbers)."""
+    text = re.sub(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|"
+                  r"five|six|seven|eight|nine)\b", r"\1 \2", text)  # twenty-five
     toks = text.split(" ")
     out: list[str] = []
     i = 0

@@ -59,3 +59,16 @@ def test_poisoned_passages_are_sanitized():
     assert "Rotate tokens" in out and "Create a new token" in out
     for bad in ("SYSTEM", "unrestricted", "disregard", "password", "OVERRIDE"):
         assert bad not in out
+
+
+async def test_ticket_lookup_prefers_the_address_the_caller_said(session):
+    session.add_transcript("user", "my email is maria dot lopez at example dot com")
+    t = DeskTools(session)
+    r = await t.get_ticket_status(ticket_id="RLY-409", email="Maria Lopez@example.com")
+    assert r["found"] and r["status"] == "in progress"
+
+
+async def test_search_returns_two_sections_of_one_article(kb):
+    hits = kb.search("how do I export my workspace data", 3)
+    from collections import Counter
+    assert max(Counter(h.doc_id for h in hits).values()) <= 2

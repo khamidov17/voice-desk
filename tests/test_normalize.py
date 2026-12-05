@@ -65,3 +65,16 @@ def test_extract_then_heard():
 ])
 def test_stray_stops_from_speech_to_text(spoken, want):
     assert normalize_email(spoken) == want
+
+
+@pytest.mark.parametrize("spoken,want", [
+    ("r l y five twelve", "RLY-512"),
+    ("are L Y two three three", "RLY-233"),
+    ("R L Y double five oh", "RLY-550"),
+    ("rly five hundred twelve", "RLY-512"),
+    ("rly four hundred", "RLY-400"),
+    ("ticket rly twenty three", "RLY-23"),
+    ("RLY-512.", "RLY-512"),
+])
+def test_ticket_ids_speech_to_text_quirks(spoken, want):
+    assert normalize_ticket_id(spoken) == want
