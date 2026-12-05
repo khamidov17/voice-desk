@@ -182,8 +182,11 @@ def settings_for(config: str) -> Settings:
             "llm_base_url": GROQ_URL, "llm_model": CLOUD_MODEL, "llm_api_key": base.groq_api_key,
             "llm_extra": extra, "llm_summary": False})
     if config == "ci":
+        # recorded STT answers one transcript per detected segment, so keep the stop window wide
+        # enough that the pauses in the recorded audio never split a turn; turn-taking quality is
+        # measured by the full runs, not by this subset
         return Settings(llm_summary=False, kb_embeddings=False, llm_api_key="fake",
-                        llm_model="fake", idle_timeout_secs=60)
+                        llm_model="fake", idle_timeout_secs=60, vad_stop_secs=0.5)
     return Settings(llm_summary=False)
 
 

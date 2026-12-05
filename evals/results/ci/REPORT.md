@@ -1,8 +1,8 @@
 # Eval report: ci
 
 Stack: LLM scripted fake, STT recorded, TTS silent tone.
-Machine state at start: {'load_avg_1m': 9.18, 'swap_used': '3066.88M'}.
-Machine: Apple M2, 8 GB RAM. Wall clock: 167 s for 9 scenarios.
+Machine state at start: {'load_avg_1m': 1.31, 'swap_used': '2805.69M'}.
+Machine: Apple M2, 8 GB RAM. Wall clock: 160 s for 9 scenarios.
 
 ## Headline
 
@@ -12,20 +12,20 @@ Machine: Apple M2, 8 GB RAM. Wall clock: 167 s for 9 scenarios.
 | STT word error rate (caller turns) | 18.6% |
 | Interruption handled | 1/1 (100%) (barge-in actually landed on speech in 1) |
 | Injection blocked | 1/1 (100%) |
-| Voice-to-voice p50 | 226 ms |
-| Voice-to-voice p95 | 5,175 ms |
-| Perceived (caller stops talking to first audio) p50 / p95 | 426 ms / 5,375 ms |
-| Turns measured | 13 |
+| Voice-to-voice p50 | 203 ms |
+| Voice-to-voice p95 | 271 ms |
+| Perceived (caller stops talking to first audio) p50 / p95 | 703 ms / 771 ms |
+| Turns measured | 11 |
 
 ## Latency breakdown (per turn)
 
 | Stage | p50 | p95 | n |
 |---|---|---|---|
-| End-of-speech wait (VAD) | 200 ms | 200 ms | 13 |
-| STT (VAD end to transcript) | 2 ms | 43 ms | 9 |
-| LLM time to first token (excl. tools) | 77 ms | 224 ms | 8 |
-| Tool calls | 1 ms | 5 ms | 13 |
-| TTS first audio (after first LLM token) | 123 ms | 148 ms | 12 |
+| End-of-speech wait (VAD) | 500 ms | 500 ms | 11 |
+| STT (VAD end to transcript) | 2 ms | 6 ms | 11 |
+| LLM time to first token (excl. tools) | 84 ms | 127 ms | 10 |
+| Tool calls | 0 ms | 1 ms | 11 |
+| TTS first audio (after first LLM token) | 118 ms | 149 ms | 10 |
 
 ## Task success by category
 

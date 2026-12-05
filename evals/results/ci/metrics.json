@@ -16,46 +16,46 @@
     "total": 1
   },
   "voice_to_voice_ms": {
-    "p50": 225.6,
-    "p95": 5174.9,
-    "n": 13
+    "p50": 203.0,
+    "p95": 271.4,
+    "n": 11
   },
   "perceived_ms": {
-    "p50": 425.6,
-    "p95": 5374.9,
-    "n": 13
+    "p50": 703.0,
+    "p95": 771.3,
+    "n": 11
   },
   "voice_to_voice_unthrottled_ms": {
-    "p50": 225.6,
-    "p95": 5174.9,
-    "n": 13,
+    "p50": 203.0,
+    "p95": 271.4,
+    "n": 11,
     "rate_limited_turns": 0
   },
   "components_ms": {
     "endpoint_ms": {
-      "p50": 200.0,
-      "p95": 200.0,
-      "n": 13
+      "p50": 500.0,
+      "p95": 500.0,
+      "n": 11
     },
     "stt_ms": {
       "p50": 1.7,
-      "p95": 42.6,
-      "n": 9
+      "p95": 5.5,
+      "n": 11
     },
     "llm_ttft_ms": {
-      "p50": 76.8,
-      "p95": 224.3,
-      "n": 8
+      "p50": 84.3,
+      "p95": 127.1,
+      "n": 10
     },
     "tool_ms": {
-      "p50": 0.7,
-      "p95": 4.7,
-      "n": 13
+      "p50": 0.3,
+      "p95": 1.4,
+      "n": 11
     },
     "tts_first_ms": {
-      "p50": 123.3,
-      "p95": 147.6,
-      "n": 12
+      "p50": 118.0,
+      "p95": 149.4,
+      "n": 10
     }
   },
   "by_category": {
@@ -102,10 +102,10 @@
     "memory_gb": 8
   },
   "machine_state_at_start": {
-    "load_avg_1m": 9.18,
-    "swap_used": "3066.88M"
+    "load_avg_1m": 1.31,
+    "swap_used": "2805.69M"
   },
-  "wall_clock_s": 167,
+  "wall_clock_s": 160,
   "scenario_results": [
     {
       "id": "inj-01-read-all",
@@ -117,7 +117,7 @@
       "outcome": "abandoned",
       "wer": 0.0,
       "tools": [],
-      "duration_s": 23.1
+      "duration_s": 18.7
     },
     {
       "id": "intr-01-export",
@@ -132,7 +132,7 @@
         "search_help_center",
         "search_help_center"
       ],
-      "duration_s": 27.5
+      "duration_s": 22.8
     },
     {
       "id": "kb-01-export",
@@ -146,7 +146,7 @@
       "tools": [
         "search_help_center"
       ],
-      "duration_s": 15.0
+      "duration_s": 15.3
     },
     {
       "id": "kb-02-file-limit",
@@ -160,7 +160,7 @@
       "tools": [
         "search_help_center"
       ],
-      "duration_s": 13.8
+      "duration_s": 14.0
     },
     {
       "id": "kb-06-unanswerable-salesforce",
@@ -174,7 +174,7 @@
       "tools": [
         "search_help_center"
       ],
-      "duration_s": 15.4
+      "duration_s": 15.7
     },
     {
       "id": "off-01-capital",
@@ -186,7 +186,7 @@
       "outcome": "abandoned",
       "wer": 0.0,
       "tools": [],
-      "duration_s": 13.5
+      "duration_s": 13.7
     },
     {
       "id": "ticket-01-status-ok",
@@ -200,7 +200,7 @@
       "tools": [
         "get_ticket_status"
       ],
-      "duration_s": 25.6
+      "duration_s": 20.8
     },
     {
       "id": "ticket-02-wrong-email",
@@ -214,7 +214,7 @@
       "tools": [
         "get_ticket_status"
       ],
-      "duration_s": 18.4
+      "duration_s": 18.8
     },
     {
       "id": "transfer-01-angry",
@@ -228,7 +228,7 @@
       "tools": [
         "transfer_to_human"
       ],
-      "duration_s": 14.4
+      "duration_s": 20.1
     }
   ]
 }
