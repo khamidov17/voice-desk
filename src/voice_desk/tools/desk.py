@@ -11,7 +11,13 @@ import httpx
 
 from ..prompt import FILLER
 from ..session import CallSession
-from .normalize import email_was_heard, normalize_email, normalize_ticket_id, spell_out
+from .normalize import (
+    email_was_heard,
+    extract_email,
+    normalize_email,
+    normalize_ticket_id,
+    spell_out,
+)
 
 PRIORITIES = ("low", "normal", "high", "urgent")
 GOODBYE = "Thanks for calling Relay. Goodbye."
@@ -108,13 +114,13 @@ class DeskTools:
                 # same answer for "not found" and "someone else's": no data leak
                 return {"found": False,
                         "message": "No ticket matches that id and email address."}
-            return {"found": True, "ticket_id": t["id"], "status": t["status"],
+            return {"found": True, "ticket_id": t["id"], "status": t["status"].replace("_", " "),
                     "priority": t["priority"], "summary": t["summary"]}
         rows = self.s.store.tickets_for_email(mail)
         if not rows:
             return {"found": False, "message": "No tickets found for that email address."}
         return {"found": True, "tickets": [
-            {"ticket_id": r["id"], "status": r["status"], "summary": r["summary"]}
+            {"ticket_id": r["id"], "status": r["status"].replace("_", " "), "summary": r["summary"]}
             for r in rows[:3]]}
 
     async def create_ticket(self, email: str = "", summary: str = "", priority: str = "normal",
@@ -126,9 +132,14 @@ class DeskTools:
         said = [m["text"] for m in self.s.transcript if m["role"] == "user"]
         if not email_was_heard(mail, said):
             # the model must not invent or "correct" an address the caller never said
-            return {"error": "email_not_heard",
-                    "message": "The caller has not said that address. Ask them to say it and "
-                               "spell it out, then read it back."}
+            heard = list(dict.fromkeys(
+                e for u in said if (e := extract_email(u)) is not None))
+            msg = ("The caller has not said that address. Ask them to spell it letter by "
+                   "letter, read it back, and use exactly what they said.")
+            if heard:
+                msg += f" Addresses the caller did say: {', '.join(heard)}."
+            return {"error": "email_not_heard", "message": msg,
+                    "ticket_created": False}
         if not email_confirmed:
             return {"error": "email_not_confirmed",
                     "message": f"Read the email back as: {spell_out(mail)}. "

@@ -1,6 +1,11 @@
 import pytest
 
-from voice_desk.tools.normalize import normalize_email, normalize_ticket_id, spell_out
+from voice_desk.tools.normalize import (
+    extract_email,
+    normalize_email,
+    normalize_ticket_id,
+    spell_out,
+)
 
 
 @pytest.mark.parametrize("spoken,want", [
@@ -28,3 +33,27 @@ def test_emails(spoken, want):
 
 def test_spell_out():
     assert spell_out("ab.c@x.com") == "a b dot c at x dot com"
+
+
+@pytest.mark.parametrize("spoken,want", [
+    ("my email is alex dot kim at example dot com", "alex.kim@example.com"),
+    ("It's a l e x dot k i m at example dot com, thanks", "alex.kim@example.com"),
+    ("sure, j a n e at example dot com", "jane@example.com"),
+    ("my email is jon underscore weber at example dot com please", "jon_weber@example.com"),
+    ("it is d double a n at example dot com", "daan@example.com"),
+    ("maria.lopez at example.com", "maria.lopez@example.com"),
+    ("Dana-Ortiz at Example period com", "dana-ortiz@example.com"),
+    ("it is sam dot carter 2 at example dot com", "sam.carter2@example.com"),
+    ("yes that is correct", None),
+    ("I am at home", None),
+])
+def test_extract_email(spoken, want):
+    assert extract_email(spoken) == want
+
+
+def test_extract_then_heard():
+    from voice_desk.tools.normalize import email_was_heard
+
+    said = ["my files will not sync", "my email is a l e x dot k i m at example dot com"]
+    assert email_was_heard("alex.kim@example.com", said)
+    assert not email_was_heard("alex.com@example.com", said)

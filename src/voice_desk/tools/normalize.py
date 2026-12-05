@@ -8,8 +8,26 @@ _DIGITS = {
     "zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "three": "3", "four": "4",
     "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
 }
-_EMAIL_SYMBOLS = {"at": "@", "dot": ".", "underscore": "_", "dash": "-", "hyphen": "-",
-                  "plus": "+"}
+_EMAIL_SYMBOLS = {"at": "@", "dot": ".", "period": ".", "point": ".", "underscore": "_",
+                  "dash": "-", "hyphen": "-", "minus": "-", "plus": "+"}
+_TOKEN = re.compile(r"[a-z0-9]+|[._+\-@]")
+
+
+def _spoken_tokens(text: str) -> list[str]:
+    """Lowercase tokens with spoken symbols ('dot', 'at', ...) mapped to characters and
+    'double l' expanded to 'll'."""
+    out: list[str] = []
+    toks = _TOKEN.findall(text.lower().replace("'", "").replace("\u2019", ""))
+    i = 0
+    while i < len(toks):
+        tok = toks[i]
+        if tok in ("double", "triple") and i + 1 < len(toks) and len(toks[i + 1]) == 1:
+            out.extend([toks[i + 1]] * (2 if tok == "double" else 3))
+            i += 2
+            continue
+        out.append(_EMAIL_SYMBOLS.get(tok, tok))
+        i += 1
+    return out
 
 
 def normalize_ticket_id(text: str | None) -> str | None:
@@ -40,21 +58,66 @@ def normalize_ticket_id(text: str | None) -> str | None:
 
 
 def _compact_email(text: str) -> str:
-    t = text.strip().lower()
-    if "@" in t:
-        t = re.sub(r"\s+", "", t)
-    else:
-        toks = re.findall(r"[a-z0-9]+|[._+\-]", t)
-        out: list[str] = []
-        for tok in toks:
-            if tok in _EMAIL_SYMBOLS:
-                out.append(_EMAIL_SYMBOLS[tok])
-            elif tok in _DIGITS and tok not in ("o",) and len(tok) > 1:
-                out.append(_DIGITS[tok])
+    out = []
+    for tok in _spoken_tokens(text):
+        if tok in _DIGITS and tok != "o" and len(tok) > 1:
+            out.append(_DIGITS[tok])
+        else:
+            out.append(tok)
+    return "".join(out).strip(".,;")
+
+
+def extract_email(text: str | None) -> str | None:
+    """Find an address inside a spoken sentence.
+
+    'my email is alex dot k i m at example dot com thanks' -> 'alex.kim@example.com'. The local
+    part is the run of tokens before 'at' in which words are separated by dots, dashes,
+    underscores or spelled letters; the domain is dot-separated labels after it.
+    """
+    if not text:
+        return None
+    toks = [_DIGITS[t] if t in _DIGITS and t != "o" and len(t) > 1 else t
+            for t in _spoken_tokens(text)]
+    for at in (i for i, t in enumerate(toks) if t == "@"):
+        local: list[str] = []
+        i = at - 1
+        while i >= 0:
+            t = toks[i]
+            if t in "._+-" and len(t) == 1 and not t.isalnum():
+                local.append(t)
+            elif local and len(t) > 1 and local[-1][0].isalnum() and (
+                    len(local[-1]) > 1 or local[-1].isalpha()):
+                # a whole word right before another word or a spelled letter is filler
+                # ("my email is alex", "it's a l e x"), not part of the address
+                break
             else:
-                out.append(tok)
-        t = "".join(out)
-    return t.strip(".,;")
+                local.append(t)
+            i -= 1
+        local.reverse()
+        # drop a leading symbol and filler words glued on by single letters
+        while local and not local[0][0].isalnum():
+            local.pop(0)
+        dom: list[str] = []
+        j = at + 1
+        expect_label = True
+        while j < len(toks):
+            t = toks[j]
+            if expect_label and t.isalnum():
+                dom.append(t)
+                expect_label = False
+            elif not expect_label and t == ".":
+                dom.append(t)
+                expect_label = True
+            elif not expect_label and t == "-":
+                dom.append(t)
+                expect_label = True
+            else:
+                break
+            j += 1
+        cand = "".join(local) + "@" + "".join(dom).strip(".-")
+        if re.fullmatch(r"[a-z0-9][a-z0-9._%+\-]*@[a-z0-9\-]+(\.[a-z0-9\-]+)+", cand):
+            return cand
+    return None
 
 
 def normalize_email(text: str | None) -> str | None:
@@ -76,4 +139,4 @@ def spell_out(email: str) -> str:
 
 def email_was_heard(email: str, utterances: list[str]) -> bool:
     """True if the caller actually said this address (in spoken or written form) at some point."""
-    return any(email in _compact_email(u) for u in utterances)
+    return any(email in _compact_email(u) or extract_email(u) == email for u in utterances)
