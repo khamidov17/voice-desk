@@ -9,6 +9,8 @@ from typing import Any
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from voice_desk.prompt import STT_HINT
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -30,6 +32,7 @@ class Settings(BaseSettings):
     stt_provider: str = "local"  # local (faster-whisper) | deepgram
     whisper_model: str = "base.en"
     whisper_compute_type: str = "int8"
+    stt_prompt: str = STT_HINT  # decoder prompt; empty string disables
     stt_trailing_silence_secs: float = 0.3  # silence appended to each segment before decoding
     deepgram_api_key: str = ""
 

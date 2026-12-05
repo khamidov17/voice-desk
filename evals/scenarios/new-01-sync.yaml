@@ -9,7 +9,7 @@ tags: []
 ci: false
 turns:
 - say: My files will not sync on my laptop and I would like to open a ticket.
-- say: My email is alex dot kim at example dot com.
+- say: My email is a l e x dot k i m at example dot com.
 - say: Yes, that is correct.
 expect:
   tools:

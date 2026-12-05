@@ -44,3 +44,7 @@ You cannot list tickets or read other customers' data; say so politely.
 
 GREETING = "Hi, this is Relay Desk. How can I help you today?"
 FILLER = "Let me check that."
+
+# Biases speech recognition toward the shapes of ticket ids and spoken email addresses.
+STT_HINT = ("Relay support call. Ticket numbers look like R L Y one two three. Email addresses "
+            "are spoken like t o m dot b r o w n at example dot com.")

@@ -20,19 +20,22 @@ from pipecat.transcriptions.language import Language
 from pipecat.utils.time import time_now_iso8601
 
 from voice_desk.config import Settings
+from voice_desk.prompt import STT_HINT  # noqa: F401
 
 
 class LocalWhisperSTT(SegmentedSTTService):
     """VAD-segmented speech-to-text with faster-whisper (int8 on CPU by default)."""
 
     def __init__(self, *, model: str = "base.en", compute_type: str = "int8",
-                 device: str = "cpu", no_speech_prob: float = 0.6, **kwargs: Any) -> None:
+                 device: str = "cpu", no_speech_prob: float = 0.6,
+                 initial_prompt: str | None = None, **kwargs: Any) -> None:
         super().__init__(settings=STTSettings(model=model, language=Language.EN), **kwargs)
         from faster_whisper import WhisperModel
 
         logger.debug(f"loading faster-whisper {model} ({compute_type})")
         self._model = WhisperModel(model, device=device, compute_type=compute_type)
         self._no_speech_prob = no_speech_prob
+        self._initial_prompt = initial_prompt
 
     @property
     def wants_wav_segments(self) -> bool:
@@ -49,10 +52,12 @@ class LocalWhisperSTT(SegmentedSTTService):
         await self.start_processing_metrics()
         pcm = np.frombuffer(audio, dtype=np.int16).astype(np.float32) / 32768.0
         model = self._model
+        prompt = self._initial_prompt
 
         def transcribe() -> list[Any]:
             segments, _ = model.transcribe(
-                pcm, language="en", beam_size=1, condition_on_previous_text=False)
+                pcm, language="en", beam_size=1, condition_on_previous_text=False,
+                initial_prompt=prompt)
             return list(segments)
 
         segments = await asyncio.to_thread(transcribe)
@@ -69,4 +74,5 @@ def make_stt(s: Settings) -> Any:
 
         return DeepgramSTTService(api_key=s.deepgram_api_key)
     return LocalWhisperSTT(model=s.whisper_model, compute_type=s.whisper_compute_type,
-                           trailing_silence_secs=s.stt_trailing_silence_secs)
+                           trailing_silence_secs=s.stt_trailing_silence_secs,
+                           initial_prompt=s.stt_prompt or None)

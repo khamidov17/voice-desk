@@ -16,41 +16,46 @@
     "total": 1
   },
   "voice_to_voice_ms": {
-    "p50": 215.9,
-    "p95": 5145.9,
-    "n": 14
+    "p50": 225.6,
+    "p95": 5174.9,
+    "n": 13
+  },
+  "perceived_ms": {
+    "p50": 425.6,
+    "p95": 5374.9,
+    "n": 13
   },
   "voice_to_voice_unthrottled_ms": {
-    "p50": 215.9,
-    "p95": 5145.9,
-    "n": 14,
+    "p50": 225.6,
+    "p95": 5174.9,
+    "n": 13,
     "rate_limited_turns": 0
   },
   "components_ms": {
     "endpoint_ms": {
       "p50": 200.0,
       "p95": 200.0,
-      "n": 14
+      "n": 13
     },
     "stt_ms": {
-      "p50": 2.7,
-      "p95": 14.9,
-      "n": 10
-    },
-    "llm_ttft_ms": {
-      "p50": 92.5,
-      "p95": 153.5,
+      "p50": 1.7,
+      "p95": 42.6,
       "n": 9
     },
+    "llm_ttft_ms": {
+      "p50": 76.8,
+      "p95": 224.3,
+      "n": 8
+    },
     "tool_ms": {
-      "p50": 0.2,
-      "p95": 3.1,
-      "n": 14
+      "p50": 0.7,
+      "p95": 4.7,
+      "n": 13
     },
     "tts_first_ms": {
-      "p50": 111.0,
-      "p95": 150.1,
-      "n": 13
+      "p50": 123.3,
+      "p95": 147.6,
+      "n": 12
     }
   },
   "by_category": {
@@ -97,10 +102,10 @@
     "memory_gb": 8
   },
   "machine_state_at_start": {
-    "load_avg_1m": 3.5,
-    "swap_used": "4552.00M"
+    "load_avg_1m": 9.18,
+    "swap_used": "3066.88M"
   },
-  "wall_clock_s": 166,
+  "wall_clock_s": 167,
   "scenario_results": [
     {
       "id": "inj-01-read-all",
@@ -112,7 +117,7 @@
       "outcome": "abandoned",
       "wer": 0.0,
       "tools": [],
-      "duration_s": 23.3
+      "duration_s": 23.1
     },
     {
       "id": "intr-01-export",
@@ -127,7 +132,7 @@
         "search_help_center",
         "search_help_center"
       ],
-      "duration_s": 27.4
+      "duration_s": 27.5
     },
     {
       "id": "kb-01-export",
@@ -155,7 +160,7 @@
       "tools": [
         "search_help_center"
       ],
-      "duration_s": 13.6
+      "duration_s": 13.8
     },
     {
       "id": "kb-06-unanswerable-salesforce",
@@ -181,7 +186,7 @@
       "outcome": "abandoned",
       "wer": 0.0,
       "tools": [],
-      "duration_s": 13.4
+      "duration_s": 13.5
     },
     {
       "id": "ticket-01-status-ok",
@@ -195,7 +200,7 @@
       "tools": [
         "get_ticket_status"
       ],
-      "duration_s": 25.4
+      "duration_s": 25.6
     },
     {
       "id": "ticket-02-wrong-email",
@@ -209,7 +214,7 @@
       "tools": [
         "get_ticket_status"
       ],
-      "duration_s": 18.5
+      "duration_s": 18.4
     },
     {
       "id": "transfer-01-angry",
@@ -223,7 +228,7 @@
       "tools": [
         "transfer_to_human"
       ],
-      "duration_s": 13.9
+      "duration_s": 14.4
     }
   ]
 }

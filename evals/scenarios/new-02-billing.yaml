@@ -9,7 +9,7 @@ tags: []
 ci: false
 turns:
 - say: I was charged twice this month and I want to open a ticket.
-- say: It is dana dot ortiz at example dot com.
+- say: It is d a n a dot o r t i z at example dot com.
 - say: Yes that is right.
 expect:
   tools:

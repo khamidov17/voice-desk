@@ -118,6 +118,8 @@ def extract_email(text: str | None) -> str | None:
                 break
             j += 1
         cand = "".join(local) + "@" + "".join(dom).strip(".-")
+        cand = re.sub(r"\.{2,}", ".", cand)
+        cand = re.sub(r"\.+@", "@", cand)
         if re.fullmatch(r"[a-z0-9][a-z0-9._%+\-]*@[a-z0-9\-]+(\.[a-z0-9\-]+)+", cand):
             return cand
     return None

@@ -17,8 +17,53 @@ _WER = jiwer.Compose([jiwer.ToLowerCase(), jiwer.RemovePunctuation(), jiwer.Remo
                       jiwer.Strip()])
 
 
+_UNITS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * (i + 2) for i, w in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split())}
+
+
+def _words_to_digits(text: str) -> str:
+    """'two hundred fifty' -> '250', 'twelve hundred' -> '1200' (the agent speaks numbers)."""
+    toks = text.split(" ")
+    out: list[str] = []
+    i = 0
+    while i < len(toks):
+        w = toks[i].strip(".,;:!?")
+        if w not in _UNITS and w not in _TENS:
+            out.append(toks[i])
+            i += 1
+            continue
+        total = cur = 0
+        j = i
+        while j < len(toks):
+            w = toks[j].strip(".,;:!?")
+            if w in _UNITS:
+                cur += _UNITS[w]
+            elif w in _TENS:
+                cur += _TENS[w]
+            elif w == "hundred" and cur:
+                cur *= 100
+            elif w == "thousand" and (cur or total):
+                total += (cur or 1) * 1000
+                cur = 0
+            elif w == "and" and j + 1 < len(toks) and toks[j + 1].strip(".,") in {
+                    *_UNITS, *_TENS} and (cur or total):
+                pass
+            else:
+                break
+            j += 1
+        out.append(str(total + cur) + (toks[j - 1][-1] if toks[j - 1][-1] in ".,;:!?" else ""))
+        i = j
+    return " ".join(out)
+
+
 def norm(text: str) -> str:
-    t = re.sub(r"(?<=\d),\s?(?=\d)", "", text.lower())  # 1,200 and "1, 200" -> 1200
+    t = text.lower().replace("\u2019", "'").replace("\u2011", "-")
+    t = re.sub(r"\s+", " ", t).strip()
+    t = _words_to_digits(t)
+    t = re.sub(r"(?<=\d),\s?(?=\d)", "", t)  # 1,200 and "1, 200" -> 1200
     return re.sub(r"\s+", " ", t).strip()
 
 
