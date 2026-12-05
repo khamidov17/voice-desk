@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     kb_embed_model: str = "BAAI/bge-small-en-v1.5"
     support_rag_url: str = ""  # optional: use the full support-rag service instead
 
+    # --- Phone (Twilio Media Streams) ---
+    public_url: str = ""  # public https URL of this server (e.g. an ngrok tunnel)
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+
     # --- Storage ---
     db_path: Path = Field(default=ROOT / "data" / "voice_desk.db")
     models_dir: Path = ROOT / "models"
