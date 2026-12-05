@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -89,6 +90,18 @@ def machine_info() -> dict[str, Any]:
     return info
 
 
+def machine_state() -> dict[str, Any]:
+    """Load and memory pressure when the run started (idle vs loaded machine)."""
+    state: dict[str, Any] = {"load_avg_1m": round(os.getloadavg()[0], 2)}
+    if sys.platform == "darwin":
+        try:
+            swap = subprocess.check_output(["sysctl", "-n", "vm.swapusage"], text=True)
+            state["swap_used"] = swap.split("used =")[1].split()[0]
+        except Exception:
+            pass
+    return state
+
+
 def warm_up_llm(settings: Settings) -> None:
     """Load the local model once so the first scored turn does not pay for a cold start."""
     try:
@@ -123,7 +136,7 @@ def _judge_chunk(settings: Settings, items: list[dict[str, str]]) -> dict[str, b
         r = httpx.post(
             f"{settings.llm_base_url.rstrip('/')}/chat/completions", timeout=300,
             headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-            json={"model": settings.llm_model, "temperature": 0, "max_tokens": 600,
+            json={"model": settings.llm_model, "temperature": 0, "max_tokens": 600, **settings.llm_extra,
                   "response_format": {"type": "json_object"},
                   "messages": [{"role": "user", "content": prompt}]})
         r.raise_for_status()
@@ -156,7 +169,18 @@ async def run_scenario(scn: Scenario, config: str, settings: Settings,
     return res, audio
 
 
+GROQ_URL = "https://api.groq.com/openai/v1"
+CLOUD_MODEL = os.environ.get("EVAL_CLOUD_MODEL", "openai/gpt-oss-20b")
+
+
 def settings_for(config: str) -> Settings:
+    if config == "cloud":
+        # only the LLM is remote; STT and TTS stay local so both rows share one pipeline
+        base = Settings()
+        extra = {"reasoning_effort": "low"} if "gpt-oss" in CLOUD_MODEL else {}
+        return base.model_copy(update={
+            "llm_base_url": GROQ_URL, "llm_model": CLOUD_MODEL, "llm_api_key": base.groq_api_key,
+            "llm_extra": extra, "llm_summary": False})
     if config == "ci":
         return Settings(llm_summary=False, kb_embeddings=False, llm_api_key="fake",
                         llm_model="fake", idle_timeout_secs=60)
@@ -166,8 +190,8 @@ def settings_for(config: str) -> Settings:
 async def main(args: argparse.Namespace) -> int:
     config = args.config
     settings = settings_for(config)
-    if config == "cloud" and not settings.is_cloud:
-        print("cloud config needs provider API keys in the environment (see README)")
+    if config == "cloud" and not settings.llm_api_key:
+        print("cloud config needs GROQ_API_KEY (environment or .env)")
         return 2
     scenarios = [s for s in load_scenarios() if config != "ci" or s.ci]
     if args.only:
@@ -190,6 +214,7 @@ async def main(args: argparse.Namespace) -> int:
     if config == "local":
         warm_up_llm(settings)
 
+    start_state = machine_state()
     results: list[dict[str, Any]] = list(done.values())
     recorded: dict[str, list[str]] = {}
     for i, scn in enumerate(scenarios, 1):
@@ -199,6 +224,8 @@ async def main(args: argparse.Namespace) -> int:
         if free < MIN_FREE_BYTES:
             print(f"stopping: only {free / 1024**3:.1f} GB free (limit 4 GB)")
             break
+        if config == "cloud" and args.pace_s and i > 1:
+            await asyncio.sleep(args.pace_s)  # stay under the provider's tokens-per-minute cap
         print(f"[{i}/{len(scenarios)}] {scn.id} ...", flush=True)
         res, audio = await run_scenario(scn, config, settings, stt_recordings)
         sc = score_call(scn, res)
@@ -244,10 +271,12 @@ async def main(args: argparse.Namespace) -> int:
                   if config != "ci" else None),
         "stack": ({"llm": settings.llm_model, "stt": f"faster-whisper {settings.whisper_model} "
                    f"{settings.whisper_compute_type}", "tts": f"kokoro {settings.kokoro_voice}",
-                   "vad_stop_secs": settings.vad_stop_secs}
+                   "vad_stop_secs": settings.vad_stop_secs, "smart_turn": settings.smart_turn,
+                   "llm_host": "groq" if config == "cloud" else "ollama (local)"}
                   if config != "ci" else {"llm": "scripted fake", "stt": "recorded",
                                           "tts": "silent tone"}),
         "machine": machine_info(),
+        "machine_state_at_start": start_state,
         "wall_clock_s": round(sum(r["duration_s"] for r in results)),
         "scenario_results": [
             {k: r[k] for k in ("id", "category", "passed", "rule_pass", "judge", "failures",
@@ -268,6 +297,8 @@ def cli() -> None:
     ap.add_argument("--config", choices=["local", "cloud", "ci"], default="local")
     ap.add_argument("--subset", type=int, default=None, help="run N scenarios spread over categories")
     ap.add_argument("--only", default=None, help="comma separated scenario ids")
+    ap.add_argument("--pace-s", type=float, default=45.0,
+                    help="cloud only: pause between scenarios to respect rate limits")
     ap.add_argument("--resume", action="store_true", help="skip scenarios already in per_scenario.jsonl")
     ap.add_argument("--record", action="store_true",
                     help="local only: save caller audio and STT output for the CI scenarios")

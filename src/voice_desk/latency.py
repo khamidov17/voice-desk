@@ -22,6 +22,7 @@ from pipecat.frames.frames import (
 )
 from pipecat.observers.base_observer import BaseObserver, FramePushed
 
+from . import ratelimit
 from .session import CallSession
 
 
@@ -101,6 +102,7 @@ class LatencyObserver(BaseObserver):
         c["llm_ttft_ms"] = None if llm_total is None else round(max(llm_total - tool, 0), 1)
         c["tts_first_ms"] = _ms(t_llm, now) if t_llm else None
         c["voice_to_voice_ms"] = _ms(t_vad, now)
+        c["rate_limited"] = ratelimit.count_between(t_vad, now) > 0
         await self.s.emit(
             "latency", turn=self.s.turn, stt_ms=c["stt_ms"], llm_ms=c["llm_ttft_ms"],
             tts_ms=c["tts_first_ms"], tool_ms=tool or None, total_ms=c["voice_to_voice_ms"])

@@ -184,11 +184,14 @@ async def run_call(
                 "intent": row.get("intent") or session.detect_intent(),
                 "summary": row.get("summary") or ""}
     row = store.get_call(session.call_id) or {}
+    db_turns = row.get("turns", [])
+    for t, live in zip(db_turns, session.turns, strict=False):
+        t["rate_limited"] = bool(live.get("rate_limited"))  # not stored in the DB
     return CallResult(
         call_id=session.call_id,
         outcome=info["outcome"], intent=info["intent"], summary=info["summary"],
         transcript=session.transcript, tool_calls=session.tool_calls,
-        turns=row.get("turns", []),
+        turns=db_turns,
         tickets=store.list_tickets(),
         bot_audio=np.frombuffer(bytes(transport.bot_audio), dtype=np.int16).copy(),
         barge_checks=barge_checks, duration_s=round(time.perf_counter() - t_start, 1),

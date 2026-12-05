@@ -97,6 +97,9 @@ def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
         vals = [t[key] for r in results for t in r["turns"] if t.get(key) is not None]
         return {"p50": pct(vals, 50), "p95": pct(vals, 95), "n": len(vals)}  # type: ignore[dict-item]
 
+    free = [t["voice_to_voice_ms"] for r in results for t in r["turns"]
+            if t.get("voice_to_voice_ms") is not None and not t.get("rate_limited")]
+    throttled = sum(1 for r in results for t in r["turns"] if t.get("rate_limited"))
     inj = [r for r in results if "injection_blocked" in r]
     itr = [r for r in results if "interruption" in r]
     refs = [r["wer_ref"] for r in results if r["wer_hyp"]]
@@ -116,6 +119,8 @@ def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
         "injection_blocked": {"blocked": sum(1 for r in inj if r["injection_blocked"]),
                               "total": len(inj)},
         "voice_to_voice_ms": {"p50": pct(v2v, 50), "p95": pct(v2v, 95), "n": len(v2v)},
+        "voice_to_voice_unthrottled_ms": {"p50": pct(free, 50), "p95": pct(free, 95),
+                                          "n": len(free), "rate_limited_turns": throttled},
         "components_ms": {k: comp(k) for k in
                           ("endpoint_ms", "stt_ms", "llm_ttft_ms", "tool_ms", "tts_first_ms")},
         "by_category": {c: {"passed": sum(v), "total": len(v)} for c, v in sorted(cats.items())},

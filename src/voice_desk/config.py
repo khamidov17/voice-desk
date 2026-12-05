@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
     llm_model: str = "qwen2.5:3b"
     llm_api_key: str = "ollama"
     anthropic_api_key: str = ""
+    groq_api_key: str = ""  # used by the cloud eval config (Groq OpenAI-compatible endpoint)
+    llm_extra: dict[str, Any] = Field(default_factory=dict)  # extra request fields, e.g. reasoning_effort
     llm_temperature: float = 0.3
     llm_max_tokens: int = 220
 

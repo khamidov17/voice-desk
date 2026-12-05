@@ -14,6 +14,15 @@ def _rate(n: int, d: int) -> str:
     return "n/a" if not d else f"{n}/{d} ({100 * n / d:.0f}%)"
 
 
+def _throttle_rows(m: dict[str, Any]) -> list[str]:
+    u = m.get("voice_to_voice_unthrottled_ms")
+    if not u or not u["rate_limited_turns"]:
+        return []
+    return [f"| Voice-to-voice p50 / p95, turns without a rate-limit wait ({u['n']}) | "
+            f"{_ms(u['p50'])} / {_ms(u['p95'])} |",
+            f"| Turns delayed by provider rate limits | {u['rate_limited_turns']} |"]
+
+
 def write_report(path: Path, m: dict[str, Any], results: list[dict[str, Any]]) -> None:
     ts, v2v = m["task_success"], m["voice_to_voice_ms"]
     itr, inj = m["interruption_handled"], m["injection_blocked"]
@@ -22,7 +31,12 @@ def write_report(path: Path, m: dict[str, Any], results: list[dict[str, Any]]) -
     lines = [
         f"# Eval report: {m['config']}",
         "",
-        f"Stack: LLM {st['llm']}, STT {st['stt']}, TTS {st['tts']}.",
+        f"Stack: LLM {st['llm']}" + (f" ({st['llm_host']})" if "llm_host" in st else "")
+        + f", STT {st['stt']}, TTS {st['tts']}."
+        + (f" Turn taking: VAD stop {st['vad_stop_secs']} s"
+           + (", smart-turn on." if st.get("smart_turn") else ".") if "vad_stop_secs" in st else ""),
+        *([f"Machine state at start: {m['machine_state_at_start']}."]
+          if m.get("machine_state_at_start") else []),
         f"Machine: {mc.get('cpu', mc['platform'])}"
         + (f", {mc['memory_gb']} GB RAM" if "memory_gb" in mc else "")
         + f". Wall clock: {m['wall_clock_s']} s for {m['scenarios']} scenarios.",
@@ -39,6 +53,7 @@ def write_report(path: Path, m: dict[str, Any], results: list[dict[str, Any]]) -
         f"| Voice-to-voice p50 | {_ms(v2v['p50'])} |",
         f"| Voice-to-voice p95 | {_ms(v2v['p95'])} |",
         f"| Turns measured | {v2v['n']} |",
+        *_throttle_rows(m),
         "",
         "## Latency breakdown (per turn)",
         "",
