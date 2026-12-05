@@ -101,7 +101,7 @@ class DeskTools:
 
     async def get_ticket_status(self, ticket_id: str = "", email: str = "",
                                 **_: Any) -> dict[str, Any]:
-        mail = normalize_email(email)
+        mail = extract_email(email) or normalize_email(email)
         if not mail:
             return {"error": "email_required",
                     "message": "Ask the caller for the email address on the ticket."}
@@ -125,7 +125,7 @@ class DeskTools:
 
     async def create_ticket(self, email: str = "", summary: str = "", priority: str = "normal",
                             email_confirmed: bool = False, **_: Any) -> dict[str, Any]:
-        mail = normalize_email(email)
+        mail = extract_email(email) or normalize_email(email)
         if not mail:
             return {"error": "bad_email",
                     "message": "That email looks invalid. Ask the caller to spell it again."}

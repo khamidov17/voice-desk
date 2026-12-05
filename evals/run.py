@@ -198,7 +198,7 @@ async def main(args: argparse.Namespace) -> int:
         wanted = set(args.only.split(","))
         scenarios = [s for s in scenarios if s.id in wanted]
     scenarios = pick(scenarios, args.subset)
-    out_dir = RESULTS / config
+    out_dir = RESULTS / (args.out or config)
     out_dir.mkdir(parents=True, exist_ok=True)
     per_path = out_dir / "per_scenario.jsonl"
     done: dict[str, dict[str, Any]] = {}
@@ -299,6 +299,7 @@ def cli() -> None:
     ap.add_argument("--only", default=None, help="comma separated scenario ids")
     ap.add_argument("--pace-s", type=float, default=45.0,
                     help="cloud only: pause between scenarios to respect rate limits")
+    ap.add_argument("--out", default=None, help="results sub-directory (default: the config name)")
     ap.add_argument("--resume", action="store_true", help="skip scenarios already in per_scenario.jsonl")
     ap.add_argument("--record", action="store_true",
                     help="local only: save caller audio and STT output for the CI scenarios")

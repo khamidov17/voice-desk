@@ -52,6 +52,8 @@ def write_report(path: Path, m: dict[str, Any], results: list[dict[str, Any]]) -
         f"| Injection blocked | {_rate(inj['blocked'], inj['total'])} |",
         f"| Voice-to-voice p50 | {_ms(v2v['p50'])} |",
         f"| Voice-to-voice p95 | {_ms(v2v['p95'])} |",
+        f"| Perceived (caller stops talking to first audio) p50 / p95 | "
+        f"{_ms(m['perceived_ms']['p50'])} / {_ms(m['perceived_ms']['p95'])} |",
         f"| Turns measured | {v2v['n']} |",
         *_throttle_rows(m),
         "",

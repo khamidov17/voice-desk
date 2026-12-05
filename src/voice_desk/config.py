@@ -30,19 +30,23 @@ class Settings(BaseSettings):
     stt_provider: str = "local"  # local (faster-whisper) | deepgram
     whisper_model: str = "base.en"
     whisper_compute_type: str = "int8"
+    stt_trailing_silence_secs: float = 0.3  # silence appended to each segment before decoding
     deepgram_api_key: str = ""
 
     # --- TTS ---
     tts_provider: str = "kokoro"  # kokoro | cartesia
+    kokoro_model: str = "kokoro-v1.0.int8.onnx"  # falls back to kokoro-v1.0.onnx if missing
+    tts_first_clause: bool = True  # speak the first clause early (lower first-audio time)
+    tts_first_clause_min_words: int = 5
     kokoro_voice: str = "af_heart"
     kokoro_speed: float = 1.05
     cartesia_api_key: str = ""
     cartesia_voice_id: str = ""
 
     # --- Turn taking ---
-    vad_stop_secs: float = 0.5
+    vad_stop_secs: float = 0.2  # short: smart-turn decides whether the caller is really done
     vad_start_secs: float = 0.2
-    smart_turn: bool = False  # Pipecat smart-turn v3 on top of VAD (adds CPU, fewer cut-ins)
+    smart_turn: bool = True  # Pipecat smart-turn v3 on top of VAD: no cut-ins on mid-sentence pauses
     allow_interruptions: bool = True
     tool_filler_after_ms: int = 700
     idle_timeout_secs: float = 120.0

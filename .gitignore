@@ -12,3 +12,4 @@ models/
 evals/audio/
 evals/results/**/per_*.jsonl
 .DS_Store
+evals/results/exp-*/

@@ -1,6 +1,6 @@
 """Compare candidate cloud LLMs on time to first token and tool-calling on a few caller lines.
 
-    python -m evals.pick_model model1 model2 ...
+    python -m evals.pick_model model1 model2:none ...
 
 The Groq key is read from GROQ_API_KEY through the settings loader and never printed.
 """
@@ -75,9 +75,12 @@ def main(models: list[str]) -> None:
     if not key:
         sys.exit("GROQ_API_KEY not set")
     with httpx.Client() as client:
-        for model in models:
+        for spec in models:  # "model" or "model:reasoning_effort"
+            model, _, effort = spec.partition(":")
             extra: dict[str, Any] = {}
-            if "gpt-oss" in model:
+            if effort:
+                extra = {"reasoning_effort": effort}
+            elif "gpt-oss" in model:
                 extra = {"reasoning_effort": "low"}
             ttfts, ok = [], 0
             print(f"== {model} {extra}")

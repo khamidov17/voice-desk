@@ -68,4 +68,5 @@ def make_stt(s: Settings) -> Any:
         from pipecat.services.deepgram.stt import DeepgramSTTService
 
         return DeepgramSTTService(api_key=s.deepgram_api_key)
-    return LocalWhisperSTT(model=s.whisper_model, compute_type=s.whisper_compute_type)
+    return LocalWhisperSTT(model=s.whisper_model, compute_type=s.whisper_compute_type,
+                           trailing_silence_secs=s.stt_trailing_silence_secs)

@@ -57,3 +57,11 @@ def test_extract_then_heard():
     said = ["my files will not sync", "my email is a l e x dot k i m at example dot com"]
     assert email_was_heard("alex.kim@example.com", said)
     assert not email_was_heard("alex.com@example.com", said)
+
+
+@pytest.mark.parametrize("spoken,want", [
+    ("Maria.Lopez. at example.com", "maria.lopez@example.com"),
+    ("maria dot lopez dot at example dot com", "maria.lopez@example.com"),
+])
+def test_stray_stops_from_speech_to_text(spoken, want):
+    assert normalize_email(spoken) == want

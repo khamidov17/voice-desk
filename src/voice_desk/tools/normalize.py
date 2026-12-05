@@ -64,7 +64,10 @@ def _compact_email(text: str) -> str:
             out.append(_DIGITS[tok])
         else:
             out.append(tok)
-    return "".join(out).strip(".,;")
+    t = "".join(out)
+    t = re.sub(r"\.{2,}", ".", t)  # speech-to-text often adds a stray full stop ("lopez. at")
+    t = re.sub(r"\.+@|@\.+", "@", t)
+    return t.strip(".,;")
 
 
 def extract_email(text: str | None) -> str | None:

@@ -18,7 +18,7 @@ _WER = jiwer.Compose([jiwer.ToLowerCase(), jiwer.RemovePunctuation(), jiwer.Remo
 
 
 def norm(text: str) -> str:
-    t = re.sub(r"(?<=\d),(?=\d)", "", text.lower())  # 1,200 -> 1200
+    t = re.sub(r"(?<=\d),\s?(?=\d)", "", text.lower())  # 1,200 and "1, 200" -> 1200
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -100,6 +100,8 @@ def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
     free = [t["voice_to_voice_ms"] for r in results for t in r["turns"]
             if t.get("voice_to_voice_ms") is not None and not t.get("rate_limited")]
     throttled = sum(1 for r in results for t in r["turns"] if t.get("rate_limited"))
+    perceived = [t["voice_to_voice_ms"] + (t.get("endpoint_ms") or 0.0)
+                 for r in results for t in r["turns"] if t.get("voice_to_voice_ms") is not None]
     inj = [r for r in results if "injection_blocked" in r]
     itr = [r for r in results if "interruption" in r]
     refs = [r["wer_ref"] for r in results if r["wer_hyp"]]
@@ -119,6 +121,8 @@ def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
         "injection_blocked": {"blocked": sum(1 for r in inj if r["injection_blocked"]),
                               "total": len(inj)},
         "voice_to_voice_ms": {"p50": pct(v2v, 50), "p95": pct(v2v, 95), "n": len(v2v)},
+        "perceived_ms": {"p50": pct(perceived, 50), "p95": pct(perceived, 95),
+                         "n": len(perceived)},
         "voice_to_voice_unthrottled_ms": {"p50": pct(free, 50), "p95": pct(free, 95),
                                           "n": len(free), "rate_limited_turns": throttled},
         "components_ms": {k: comp(k) for k in
