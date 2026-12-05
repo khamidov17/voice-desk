@@ -11,7 +11,7 @@ import httpx
 
 from ..prompt import FILLER
 from ..session import CallSession
-from .normalize import normalize_email, normalize_ticket_id, spell_out
+from .normalize import email_was_heard, normalize_email, normalize_ticket_id, spell_out
 
 PRIORITIES = ("low", "normal", "high", "urgent")
 GOODBYE = "Thanks for calling Relay. Goodbye."
@@ -123,6 +123,12 @@ class DeskTools:
         if not mail:
             return {"error": "bad_email",
                     "message": "That email looks invalid. Ask the caller to spell it again."}
+        said = [m["text"] for m in self.s.transcript if m["role"] == "user"]
+        if not email_was_heard(mail, said):
+            # the model must not invent or "correct" an address the caller never said
+            return {"error": "email_not_heard",
+                    "message": "The caller has not said that address. Ask them to say it and "
+                               "spell it out, then read it back."}
         if not email_confirmed:
             return {"error": "email_not_confirmed",
                     "message": f"Read the email back as: {spell_out(mail)}. "

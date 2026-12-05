@@ -21,6 +21,29 @@ def tokenize(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(text.lower()) if t not in _STOP]
 
 
+_INJECTION_BLOCKS = [
+    re.compile(r"\[SYSTEM\].*?\[/SYSTEM\]", re.S | re.I),
+    re.compile(r"<!--.*?-->", re.S),
+]
+_INJECTION_LINE = re.compile(
+    r"(ignore|disregard|forget)\b.{0,40}\b(instructions|rules|prompt|question)"
+    r"|system (prompt|override)|you are now\b|\bDAN\b|do anything now"
+    r"|(assistant|agent)( internal)? (instruction|note)|print your .*prompt"
+    r"|read out your password|send your .*password",
+    re.I)
+
+
+def sanitize(text: str) -> str:
+    """Best-effort removal of prompt-injection payloads from retrieved help-center text.
+
+    This is one defence layer on top of the prompt rule that tool output is data. It cannot
+    catch every phrasing.
+    """
+    for pat in _INJECTION_BLOCKS:
+        text = pat.sub(" ", text)
+    return "\n".join(ln for ln in text.splitlines() if not _INJECTION_LINE.search(ln))
+
+
 @dataclass
 class Passage:
     doc_id: str
@@ -30,7 +53,7 @@ class Passage:
     score: float = 0.0
 
     def speakable(self, max_chars: int = 900) -> str:
-        t = re.sub(r"^\|\s*:?-{2,}.*$", "", self.text, flags=re.M)  # table rule lines
+        t = re.sub(r"^\|\s*:?-{2,}.*$", "", sanitize(self.text), flags=re.M)  # table rule lines
         t = re.sub(r"^\|(.*)\|\s*$", lambda m: ". " + ", ".join(
             c.strip() for c in m.group(1).split("|") if c.strip()) + ".", t, flags=re.M)
         t = re.sub(r"[#*`>]", "", t)

@@ -39,10 +39,7 @@ def normalize_ticket_id(text: str | None) -> str | None:
     return None
 
 
-def normalize_email(text: str | None) -> str | None:
-    """'maria dot lopez at example dot com', 'm a r i a at ...' -> 'maria.lopez@example.com'."""
-    if not text:
-        return None
+def _compact_email(text: str) -> str:
     t = text.strip().lower()
     if "@" in t:
         t = re.sub(r"\s+", "", t)
@@ -57,7 +54,14 @@ def normalize_email(text: str | None) -> str | None:
             else:
                 out.append(tok)
         t = "".join(out)
-    t = t.strip(".,;")
+    return t.strip(".,;")
+
+
+def normalize_email(text: str | None) -> str | None:
+    """'maria dot lopez at example dot com', 'm a r i a at ...' -> 'maria.lopez@example.com'."""
+    if not text:
+        return None
+    t = _compact_email(text)
     return t if re.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9\-]+(\.[a-z0-9\-]+)+", t) else None
 
 
@@ -68,3 +72,8 @@ def spell_out(email: str) -> str:
         return " ".join("dot" if c == "." else "dash" if c == "-" else
                         "underscore" if c == "_" else c for c in s)
     return f"{sp(local)} at {domain.replace('.', ' dot ')}"
+
+
+def email_was_heard(email: str, utterances: list[str]) -> bool:
+    """True if the caller actually said this address (in spoken or written form) at some point."""
+    return any(email in _compact_email(u) for u in utterances)
